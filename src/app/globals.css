@@ -1,0 +1,309 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   Kingdom Quest Zone design tokens. Source: .agents/rules/design-system.md
+   Components use these Tailwind names (bg-kq-blue, text-h1, shadow-chunk…). No raw hex in components.
+   ========================================================================== */
+@theme {
+  /* Core: Truth or Dare deck (brand) */
+  --color-kq-blue: #00a3ff;
+  --color-kq-blue-700: #0072b5;
+  --color-kq-blue-100: #d9f1ff;
+  --color-kq-navy: #04314a;
+  --color-kq-navy-900: #021b29;
+  --color-kq-coral: #f0643f;
+  --color-kq-coral-700: #c2421f;
+  --color-kq-sun: #f5c518;
+  --color-kq-mint: #7fe0c0;
+  --color-kq-cream: #fff1e0;
+  --color-kq-ink: #1a1416;
+  --color-kq-white: #ffffff;
+
+  /* Logo */
+  --color-kq-sky: #93d3dd;
+  --color-kq-teal: #1a92ad;
+  --color-kq-charcoal: #231f20;
+
+  /* Heritage: Kingdom Match pattern palette */
+  --color-heritage-gold: #e8c306;
+  --color-heritage-flame: #ff8206;
+  --color-heritage-ember: #ee2712;
+  --color-heritage-wine: #951a16;
+  --color-heritage-cocoa: #3b0a06;
+  --color-heritage-indigo: #10235f;
+  --color-heritage-deep: #032d33;
+  --color-heritage-rust: #e45a24;
+
+  /* Fonts (variables set by next/font in layout.tsx) */
+  --font-poster: var(--font-anton), "Impact", sans-serif;
+  --font-brand: var(--font-fredoka), ui-rounded, sans-serif;
+  --font-sans: var(--font-quicksand), ui-sans-serif, system-ui, sans-serif;
+
+  /* Fluid type scale */
+  --text-mega: clamp(4.5rem, 14vw, 13rem);
+  --text-mega--line-height: 0.85;
+  --text-display: clamp(3rem, 8vw, 7.5rem);
+  --text-display--line-height: 0.9;
+  --text-h1: clamp(2.5rem, 5.5vw, 4.75rem);
+  --text-h1--line-height: 1;
+  --text-h1--letter-spacing: -0.01em;
+  --text-h2: clamp(2rem, 4vw, 3.5rem);
+  --text-h2--line-height: 1.05;
+  --text-h3: clamp(1.5rem, 2.5vw, 2rem);
+  --text-h3--line-height: 1.15;
+  --text-lead: clamp(1.125rem, 1.6vw, 1.375rem);
+  --text-lead--line-height: 1.55;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.6;
+  --text-small: 0.9375rem;
+  --text-eyebrow: 0.8125rem;
+  --text-eyebrow--letter-spacing: 0.18em;
+  --text-card: clamp(1.25rem, 2.2vw, 1.75rem);
+  --text-card--line-height: 1.3;
+
+  /* Radii */
+  --radius-card: 1.25rem;
+  --radius-panel: 2rem;
+  --radius-pill: 999px;
+
+  /* Chunky offset shadows */
+  --shadow-chunk: 0 6px 0 0 var(--color-kq-navy);
+  --shadow-chunk-sm: 0 4px 0 0 var(--color-kq-navy);
+  --shadow-float: 0 30px 60px -20px rgb(4 49 74 / 0.45);
+
+  /* Motion (CSS side; JS mirror lives in src/motion/tokens.ts) */
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --animate-marquee: marquee var(--marquee-duration, 30s) linear infinite;
+
+  --animate-drift: drift var(--drift-duration, 6s) linear infinite;
+
+  @keyframes drift {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(calc(var(--tile) * -1), 0, 0);
+    }
+  }
+
+  @keyframes marquee {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(-50%, 0, 0);
+    }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-kq-cream font-sans text-body text-kq-ink antialiased;
+    font-weight: 500;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-kq-sun);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px var(--color-kq-navy);
+    border-radius: 6px;
+  }
+
+  ::selection {
+    background: var(--color-kq-blue);
+    color: var(--color-kq-navy);
+  }
+}
+
+/* Lenis smooth-scroll requirements */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+
+/* Hide-then-reveal states apply ONLY once JS motion is ready (see code-style §5). */
+html.js-motion [data-reveal] {
+  visibility: hidden;
+}
+
+/* Film grain (disabled in lite mode / reduced motion) */
+.grain::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  opacity: 0.05;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+html.lite .grain::after {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================================================
+   CardFlip (design-system §7). Markup:
+   <div class="kq-flip" data-up="true|false"><div class="kq-flip-inner">
+     <div class="kq-flip-face kq-flip-back">…</div><div class="kq-flip-face kq-flip-front">…</div>
+   </div></div>
+   Reduced motion: no rotation, faces crossfade.
+   ========================================================================== */
+.kq-flip {
+  perspective: 1000px;
+}
+.kq-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.45, 0, 0.55, 1);
+}
+.kq-flip[data-up="true"] .kq-flip-inner {
+  transform: rotateY(180deg);
+}
+.kq-flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.kq-flip-front {
+  transform: rotateY(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .kq-flip[data-up="true"] .kq-flip-inner,
+  .kq-flip-front {
+    transform: none;
+  }
+  .kq-flip-face {
+    transition: opacity 0.3s linear !important;
+    transition-duration: 0.3s !important;
+  }
+  .kq-flip .kq-flip-front,
+  .kq-flip[data-up="true"] .kq-flip-back {
+    opacity: 0;
+  }
+  .kq-flip[data-up="true"] .kq-flip-front {
+    opacity: 1;
+  }
+}
+
+/* Range slider: chunky track, thumb is a mini KQ card (design-system §5). */
+.kq-range {
+  appearance: none;
+  width: 100%;
+  height: 2.75rem;
+  background: transparent;
+  cursor: pointer;
+}
+.kq-range::-webkit-slider-runnable-track {
+  height: 0.875rem;
+  border-radius: 999px;
+  border: 2px solid var(--color-kq-navy);
+  background: linear-gradient(
+    to right,
+    var(--color-kq-blue) 0 var(--fill, 50%),
+    var(--color-kq-white) var(--fill, 50%) 100%
+  );
+}
+.kq-range::-moz-range-track {
+  height: 0.875rem;
+  border-radius: 999px;
+  border: 2px solid var(--color-kq-navy);
+  background: linear-gradient(
+    to right,
+    var(--color-kq-blue) 0 var(--fill, 50%),
+    var(--color-kq-white) var(--fill, 50%) 100%
+  );
+}
+.kq-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.75rem;
+  height: 2.4rem;
+  margin-top: -0.9rem;
+  border-radius: 0.35rem;
+  border: 2px solid var(--color-kq-navy);
+  background: var(--color-kq-coral);
+  box-shadow: 0 3px 0 0 var(--color-kq-navy);
+  transition: transform 0.15s;
+}
+.kq-range::-moz-range-thumb {
+  width: 1.75rem;
+  height: 2.4rem;
+  border-radius: 0.35rem;
+  border: 2px solid var(--color-kq-navy);
+  background: var(--color-kq-coral);
+  box-shadow: 0 3px 0 0 var(--color-kq-navy);
+}
+.kq-range:active::-webkit-slider-thumb {
+  transform: scale(1.08) rotate(-6deg);
+}
+
+@keyframes kq-sway {
+  0%,
+  100% {
+    transform: rotateY(-22deg) rotateX(6deg);
+  }
+  50% {
+    transform: rotateY(-8deg) rotateX(2deg);
+  }
+}
+.kq-sway {
+  transform: rotateY(-18deg) rotateX(5deg);
+  animation: kq-sway 6s ease-in-out infinite;
+}
+html.lite .kq-sway {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kq-sway {
+    animation: none;
+  }
+}
+
+@keyframes kq-shake {
+  0%,
+  100% {
+    translate: 0;
+  }
+  25% {
+    translate: -5px 0;
+  }
+  75% {
+    translate: 5px 0;
+  }
+}
+@keyframes kq-rise {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+  to {
+    opacity: 1;
+    translate: 0;
+  }
+}
