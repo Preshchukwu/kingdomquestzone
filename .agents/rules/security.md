@@ -77,7 +77,7 @@ These rules are mandatory. If a request would break one, stop and explain why.
 
   The webhook is not IP-rate-limited. It is authenticated by hash.
 
-- **Turnstile** on the booking form and the guest checkout. Verify the token server-side before doing any work.
+- **Turnstile** on the guest checkout (and on the booking form only if it is ever sent to `/api/bookings` again; today it opens WhatsApp and sends nothing to our server). Verify the token server-side before doing any work.
 - Booking and contact forms include a hidden honeypot field.
 
 ## 7. Protecting paid content

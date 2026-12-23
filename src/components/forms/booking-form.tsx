@@ -1,15 +1,16 @@
 "use client";
 
-import { CalendarHeart, PartyPopper, Send } from "lucide-react";
+import { MessageCircle, PencilLine, Send } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { ContentPlaceholder } from "@/components/ui/content-placeholder";
 import { Field, fieldAria, Input, Select, Textarea } from "@/components/ui/field";
 import { AGE_GROUP_LABELS, GUESTS } from "@/content/party-planner";
-import { apiFetch, friendlyError } from "@/lib/api";
+import { WHATSAPP_IS_PLACEHOLDER } from "@/content/site";
 import { AGE_GROUPS, bookingRequestSchema, EVENT_TYPES } from "@/lib/schemas/booking";
-import { Turnstile } from "./turnstile";
+import { bookingMessage, whatsappLink } from "@/lib/whatsapp";
 
 const EVENT_LABELS: Record<(typeof EVENT_TYPES)[number], string> = {
   birthday: "Birthday party",
@@ -23,8 +24,6 @@ const EVENT_LABELS: Record<(typeof EVENT_TYPES)[number], string> = {
 /** Friendly copy per field (zod messages are for developers). */
 const FIELD_ERRORS: Record<string, string> = {
   fullName: "Please tell us your name.",
-  email: "Please enter a valid email address.",
-  phone: "Please enter a phone number we can call or WhatsApp.",
   eventType: "What kind of event is it?",
   eventDate: "Please pick a date for your event.",
   guestCount: "Roughly how many guests (2 to 500)?",
@@ -34,10 +33,25 @@ const FIELD_ERRORS: Record<string, string> = {
   message: "That message is a little long (2,000 characters max).",
 };
 
-const clientSchema = bookingRequestSchema.omit({ turnstileToken: true });
+/**
+ * Bookings go to the team on WhatsApp (owner decision, 2026-12-23): the form gathers the key details,
+ * then opens WhatsApp with a ready-made message. No email/phone fields: WhatsApp shows the sender.
+ */
+const whatsappSchema = bookingRequestSchema.pick({
+  fullName: true,
+  eventType: true,
+  eventDate: true,
+  guestCount: true,
+  ageGroup: true,
+  city: true,
+  venue: true,
+  message: true,
+});
+
+type Values = Record<string, string>;
 type Errors = Partial<Record<string, string>>;
 
-function prefill(params: URLSearchParams) {
+function prefill(params: URLSearchParams): Values {
   const guests = Number(params.get("guests"));
   const age = params.get("ageGroup");
   return {
@@ -52,23 +66,30 @@ export function BookingForm() {
   return <BookingFormInner key={params.toString()} initial={prefill(params)} />;
 }
 
-function BookingFormInner({ initial }: { initial: { guestCount: string; ageGroup: string } }) {
+/** Open WhatsApp in a new tab (laptops: WhatsApp Web); if a pop-up blocker stops that, go there directly. */
+function openWhatsApp(url: string) {
+  const w = window.open(url, "_blank");
+  if (w) w.opener = null;
+  else window.location.assign(url);
+}
+
+function BookingFormInner({ initial }: { initial: Values }) {
   const id = useId();
   const f = (name: string) => `${id}-${name}`;
   const [errors, setErrors] = useState<Errors>({});
-  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
-  const [message, setMessage] = useState("");
-  const [token, setToken] = useState("");
-  const [resetKey, setResetKey] = useState(0);
+  const [values, setValues] = useState<Values>(initial);
+  const [sentUrl, setSentUrl] = useState<string | null>(null);
 
-  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
-    const raw = Object.fromEntries(new FormData(form));
+    const raw = Object.fromEntries(new FormData(form)) as Values;
+    setValues(raw);
+    const input: Partial<Values> = { ...raw };
     // Empty optional fields → undefined, so the schema treats them as not given.
-    for (const k of ["venue", "message"] as const) if (raw[k] === "") delete raw[k];
+    for (const k of ["venue", "message"] as const) if (input[k] === "") delete input[k];
 
-    const parsed = clientSchema.safeParse(raw);
+    const parsed = whatsappSchema.safeParse(input);
     const next: Errors = {};
     if (!parsed.success) {
       for (const issue of parsed.error.issues) {
@@ -80,39 +101,50 @@ function BookingFormInner({ initial }: { initial: { guestCount: string; ageGroup
     }
     setErrors(next);
     const firstBad = Object.keys(next)[0];
-    if (firstBad) {
+    if (firstBad || !parsed.success) {
       form.querySelector<HTMLElement>(`[name="${firstBad}"]`)?.focus();
       return;
     }
 
-    setStatus("sending");
-    setMessage("");
-    try {
-      await apiFetch<{ id: string | null }>("/api/bookings", {
-        method: "POST",
-        json: { ...raw, turnstileToken: token },
-      });
-      setStatus("sent");
-    } catch (err) {
-      setStatus("failed");
-      setMessage(friendlyError(err));
-      setToken("");
-      setResetKey((k) => k + 1);
-    }
+    const d = parsed.data;
+    const url = whatsappLink(
+      bookingMessage({
+        ...d,
+        eventType: EVENT_LABELS[d.eventType],
+        ageGroup: AGE_GROUP_LABELS[d.ageGroup],
+      }),
+    );
+    openWhatsApp(url);
+    setSentUrl(url);
   };
 
-  if (status === "sent") {
+  if (sentUrl) {
     return (
       <div role="status" className="rounded-panel bg-kq-navy p-8 text-center text-kq-cream sm:p-12">
-        <PartyPopper className="mx-auto size-14 text-kq-sun" aria-hidden />
-        <h3 className="mt-5 font-brand text-h2 font-bold text-kq-white">Request received!</h3>
+        <MessageCircle className="mx-auto size-14 text-kq-sun" aria-hidden />
+        <h3 className="mt-5 font-brand text-h2 font-bold text-kq-white">Almost there!</h3>
         <p className="mx-auto mt-3 max-w-md text-lead font-medium text-kq-cream/80">
-          Thank you. We&apos;ve got your party details and we&apos;ll be in touch soon to plan the fun.
+          WhatsApp has opened with your party details. <strong className="text-kq-white">Press send</strong> in WhatsApp
+          and we&apos;ll reply there to plan the fun.
         </p>
-        <div className="mt-8 flex justify-center">
-          <ButtonLink href="/games" variant="primary">
-            Explore our games meanwhile
-          </ButtonLink>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <a
+            href={sentUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-12 items-center gap-3 rounded-pill bg-kq-blue px-6 font-brand font-semibold text-kq-navy shadow-chunk-sm transition-transform hover:-translate-y-0.5 motion-reduce:transition-none"
+          >
+            <MessageCircle className="size-5" aria-hidden /> Open WhatsApp again
+          </a>
+          <Button
+            variant="ghost"
+            size="lg"
+            onClick={() => setSentUrl(null)}
+            className="border-kq-sky text-kq-sky hover:bg-kq-sky hover:text-kq-navy"
+            icon={<PencilLine className="size-5" />}
+          >
+            Change my details
+          </Button>
         </div>
       </div>
     );
@@ -127,40 +159,35 @@ function BookingFormInner({ initial }: { initial: { guestCount: string; ageGroup
       aria-describedby={`${id}-req`}
     >
       <p id={`${id}-req`} className="mb-8 text-small font-medium text-kq-ink/65">
-        All fields are needed unless marked optional. We only use your details to plan your event.
+        Fill this in and we&apos;ll open WhatsApp with your details ready to send. All fields are needed unless marked
+        optional.
       </p>
 
-      <fieldset className="grid gap-6 sm:grid-cols-2">
-        <legend className="mb-4 font-brand text-h3 font-bold text-kq-navy">About you</legend>
-        <Field id={f("fullName")} label="Your name" error={err("fullName")} className="sm:col-span-2">
-          <Input {...fieldAria(f("fullName"), err("fullName"))} name="fullName" autoComplete="name" required />
-        </Field>
-        <Field id={f("email")} label="Email" error={err("email")}>
-          <Input
-            {...fieldAria(f("email"), err("email"))}
-            name="email"
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            required
-          />
-        </Field>
-        <Field id={f("phone")} label="Phone / WhatsApp" hint="e.g. 0803 123 4567" error={err("phone")}>
-          <Input
-            {...fieldAria(f("phone"), err("phone"), true)}
-            name="phone"
-            type="tel"
-            autoComplete="tel"
-            inputMode="tel"
-            required
-          />
-        </Field>
-      </fieldset>
+      {WHATSAPP_IS_PLACEHOLDER ? (
+        <ContentPlaceholder title="WhatsApp number" className="mb-8">
+          Bookings go to a placeholder number for now. Put the team&apos;s WhatsApp Business number in
+          src/content/site.ts before launch.
+        </ContentPlaceholder>
+      ) : null}
 
-      <fieldset className="mt-10 grid gap-6 sm:grid-cols-2">
-        <legend className="mb-4 font-brand text-h3 font-bold text-kq-navy">About the event</legend>
+      <fieldset className="grid gap-6 sm:grid-cols-2">
+        <legend className="mb-4 font-brand text-h3 font-bold text-kq-navy">About your event</legend>
+        <Field id={f("fullName")} label="Your name" error={err("fullName")} className="sm:col-span-2">
+          <Input
+            {...fieldAria(f("fullName"), err("fullName"))}
+            name="fullName"
+            autoComplete="name"
+            defaultValue={values.fullName}
+            required
+          />
+        </Field>
         <Field id={f("eventType")} label="Type of event" error={err("eventType")}>
-          <Select {...fieldAria(f("eventType"), err("eventType"))} name="eventType" defaultValue="" required>
+          <Select
+            {...fieldAria(f("eventType"), err("eventType"))}
+            name="eventType"
+            defaultValue={values.eventType ?? ""}
+            required
+          >
             <option value="" disabled>
               Choose one
             </option>
@@ -172,7 +199,13 @@ function BookingFormInner({ initial }: { initial: { guestCount: string; ageGroup
           </Select>
         </Field>
         <Field id={f("eventDate")} label="Date" error={err("eventDate")}>
-          <Input {...fieldAria(f("eventDate"), err("eventDate"))} name="eventDate" type="date" required />
+          <Input
+            {...fieldAria(f("eventDate"), err("eventDate"))}
+            name="eventDate"
+            type="date"
+            defaultValue={values.eventDate}
+            required
+          />
         </Field>
         <Field
           id={f("guestCount")}
@@ -187,7 +220,7 @@ function BookingFormInner({ initial }: { initial: { guestCount: string; ageGroup
             inputMode="numeric"
             min={2}
             max={500}
-            defaultValue={initial.guestCount}
+            defaultValue={values.guestCount}
             required
           />
         </Field>
@@ -195,7 +228,7 @@ function BookingFormInner({ initial }: { initial: { guestCount: string; ageGroup
           <Select
             {...fieldAria(f("ageGroup"), err("ageGroup"))}
             name="ageGroup"
-            defaultValue={initial.ageGroup}
+            defaultValue={values.ageGroup ?? ""}
             required
           >
             <option value="" disabled>
@@ -209,10 +242,21 @@ function BookingFormInner({ initial }: { initial: { guestCount: string; ageGroup
           </Select>
         </Field>
         <Field id={f("city")} label="City or town" error={err("city")}>
-          <Input {...fieldAria(f("city"), err("city"))} name="city" autoComplete="address-level2" required />
+          <Input
+            {...fieldAria(f("city"), err("city"))}
+            name="city"
+            autoComplete="address-level2"
+            defaultValue={values.city}
+            required
+          />
         </Field>
         <Field id={f("venue")} label="Venue" optional error={err("venue")}>
-          <Input {...fieldAria(f("venue"), err("venue"))} name="venue" placeholder="e.g. church hall, home" />
+          <Input
+            {...fieldAria(f("venue"), err("venue"))}
+            name="venue"
+            placeholder="e.g. church hall, home"
+            defaultValue={values.venue}
+          />
         </Field>
         <Field
           id={f("message")}
@@ -226,37 +270,14 @@ function BookingFormInner({ initial }: { initial: { guestCount: string; ageGroup
             name="message"
             maxLength={2000}
             placeholder="The occasion, the vibe you want, timing…"
+            defaultValue={values.message}
           />
         </Field>
       </fieldset>
 
-      {/* Honeypot: hidden from people, tempting to bots. Must stay empty. */}
-      <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
-        <label>
-          Website
-          <input name="website" tabIndex={-1} autoComplete="off" defaultValue="" />
-        </label>
-      </div>
-
-      <div className="mt-10">
-        <Turnstile onToken={setToken} resetKey={resetKey} />
-      </div>
-
-      {status === "failed" ? (
-        <p role="alert" className="mt-6 rounded-xl bg-kq-coral/15 px-4 py-3 font-semibold text-kq-coral-700">
-          {message} If it keeps happening, message us on Instagram @kingdomquestzone.
-        </p>
-      ) : null}
-
-      <div className="mt-8 flex flex-wrap items-center gap-4">
-        <Button
-          type="submit"
-          variant="buy"
-          size="lg"
-          disabled={status === "sending"}
-          icon={status === "sending" ? <CalendarHeart className="size-5 animate-pulse" /> : <Send className="size-5" />}
-        >
-          {status === "sending" ? "Sending…" : "Send my request"}
+      <div className="mt-10 flex flex-wrap items-center gap-4">
+        <Button type="submit" variant="buy" size="lg" icon={<Send className="size-5" />}>
+          Send on WhatsApp
         </Button>
         <p className="text-small font-medium text-kq-ink/60">No payment now. We&apos;ll reply to plan the details.</p>
       </div>
@@ -266,5 +287,5 @@ function BookingFormInner({ initial }: { initial: { guestCount: string; ageGroup
 
 /** Static stand-in while the form (which reads the URL) loads. Same height, no layout jump. */
 export function BookingFormFallback() {
-  return <div className="h-[60rem] rounded-panel bg-kq-white shadow-chunk sm:h-[46rem]" aria-hidden />;
+  return <div className="h-[52rem] rounded-panel bg-kq-white shadow-chunk sm:h-[40rem]" aria-hidden />;
 }

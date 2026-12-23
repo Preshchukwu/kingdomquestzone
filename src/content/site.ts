@@ -17,6 +17,14 @@ export const NAV: readonly NavItem[] = [
 
 export const BOOK_HREF = "/events";
 
+/**
+ * WhatsApp number that receives bookings and chat (the manager's, +234 818 817 1047):
+ * country code + number, digits only. One number on purpose, so customers never wonder which to use.
+ */
+export const WHATSAPP_NUMBER = "2348188171047";
+/** True only while WHATSAPP_NUMBER is the old 2340000000000 stand-in. */
+export const WHATSAPP_IS_PLACEHOLDER = (WHATSAPP_NUMBER as string) === "2340000000000";
+
 export const FOOTER_COLUMNS: readonly { title: string; links: readonly NavItem[] }[] = [
   {
     title: "Explore",

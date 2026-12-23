@@ -20,7 +20,7 @@ src/
   app/
     (marketing)/
       page.tsx                    # homepage (the cinematic one)
-      events/page.tsx             # booking: "Plan your party" + form
+      events/page.tsx             # booking: "Plan your party" + form → WhatsApp (wa.me)
       about/page.tsx
       games/page.tsx              # both games overview
       games/[slug]/page.tsx       # rules + free demo (sample cards only) + buy
@@ -202,17 +202,17 @@ POST /api/webhooks/flutterwave ◀───────────────�
 
 ## 8. Route map (keep this table updated)
 
-| Method            | Path                              | Auth                            | Purpose                                                |
-| ----------------- | --------------------------------- | ------------------------------- | ------------------------------------------------------ |
-| POST              | `/api/checkout`                   | optional (required if digital)  | Create pending order + Flutterwave hosted link         |
-| POST              | `/api/webhooks/flutterwave`       | `verif-hash`                    | Payment webhook → `settleTransaction`                  |
-| GET               | `/api/orders/[txRef]`             | owner or admin                  | Order status (for callback page polling while pending) |
-| POST              | `/api/bookings`                   | public + Turnstile + rate limit | Create event booking enquiry                           |
-| GET               | `/api/games/[gameKey]/deck`       | user with entitlement           | Full deck for e-version                                |
-| POST              | `/api/games/kingdom-match/scores` | user (phase 2)                  | Submit a best score                                    |
-| PATCH             | `/api/admin/orders/[id]`          | admin                           | Mark shipped / fulfilled / refunded                    |
-| PATCH             | `/api/admin/bookings/[id]`        | admin                           | Update booking status                                  |
-| POST/PATCH/DELETE | `/api/admin/cards[/id]`           | admin                           | Manage card content                                    |
+| Method            | Path                              | Auth                            | Purpose                                                                                 |
+| ----------------- | --------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------- |
+| POST              | `/api/checkout`                   | optional (required if digital)  | Create pending order + Flutterwave hosted link                                          |
+| POST              | `/api/webhooks/flutterwave`       | `verif-hash`                    | Payment webhook → `settleTransaction`                                                   |
+| GET               | `/api/orders/[txRef]`             | owner or admin                  | Order status (for callback page polling while pending)                                  |
+| POST              | `/api/bookings`                   | public + Turnstile + rate limit | Booking enquiry. **Not called:** bookings go via WhatsApp; kept for an optional DB copy |
+| GET               | `/api/games/[gameKey]/deck`       | user with entitlement           | Full deck for e-version                                                                 |
+| POST              | `/api/games/kingdom-match/scores` | user (phase 2)                  | Submit a best score                                                                     |
+| PATCH             | `/api/admin/orders/[id]`          | admin                           | Mark shipped / fulfilled / refunded                                                     |
+| PATCH             | `/api/admin/bookings/[id]`        | admin                           | Update booking status                                                                   |
+| POST/PATCH/DELETE | `/api/admin/cards[/id]`           | admin                           | Manage card content                                                                     |
 
 Pages (`/checkout/callback`, admin pages) may call services directly as Server Components. They do not need to call our own API over HTTP.
 

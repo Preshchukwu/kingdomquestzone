@@ -78,11 +78,52 @@ test("booking form: empty submit shows friendly errors and focuses the first one
   await gotoHydrated(page, "/events");
   const form = page.locator("#request form");
   await expect(async () => {
-    await form.getByRole("button", { name: "Send my request" }).click();
+    await form.getByRole("button", { name: "Send on WhatsApp" }).click();
     await expect(form.getByText("Please tell us your name.")).toBeVisible({ timeout: 1_000 });
   }).toPass();
   await expect(form.getByLabel("Your name")).toBeFocused();
-  await expect(form.getByText("Please enter a valid email address.")).toBeVisible();
+  await expect(form.getByText("Please pick a date for your event.")).toBeVisible();
+});
+
+test("booking form opens WhatsApp with the party details filled in", async ({ page }) => {
+  // Capture the WhatsApp link instead of really opening it.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __opened: string[]; open: (url?: string | URL) => Window | null };
+    w.__opened = [];
+    w.open = (url) => {
+      w.__opened.push(String(url));
+      return {} as Window;
+    };
+  });
+  await gotoHydrated(page, "/events?guests=35&ageGroup=teens#request");
+  const form = page.locator("#request form");
+  await form.getByLabel("Your name").fill("Ada");
+  await form.getByLabel("Type of event").selectOption("youth-meeting");
+  await form.getByLabel("Date").fill("2099-02-14");
+  await form.getByLabel("City or town").fill("Lagos");
+  await form.getByRole("button", { name: "Send on WhatsApp" }).click();
+
+  await expect(page.getByRole("heading", { name: "Almost there!" })).toBeVisible();
+  const [url] = await page.evaluate(() => (window as unknown as { __opened: string[] }).__opened);
+  expect(url).toMatch(/^https:\/\/wa\.me\/\d+\?text=/);
+  const text = new URL(url!).searchParams.get("text") ?? "";
+  expect(text).toContain("*Name:* Ada");
+  expect(text).toContain("*Event:* Youth meeting");
+  expect(text).toContain("*Date:* Saturday, 14 February 2099");
+  expect(text).toContain("*Guests:* about 35");
+  expect(text).toContain("*Where:* Lagos");
+  await expect(page.getByRole("link", { name: "Open WhatsApp again" })).toHaveAttribute("href", url!);
+
+  // Going back keeps what they typed.
+  await page.getByRole("button", { name: "Change my details" }).click();
+  await expect(form.getByLabel("Your name")).toHaveValue("Ada");
+});
+
+test("WhatsApp chat buttons are on the booking page and in the footer", async ({ page }) => {
+  await gotoHydrated(page, "/events");
+  const chats = page.getByRole("link", { name: "Chat with us on WhatsApp" });
+  await expect(chats).toHaveCount(2);
+  await expect(chats.first()).toHaveAttribute("href", /^https:\/\/wa\.me\/\d+\?text=/);
 });
 
 test("planner hands guests and age group to the booking form", async ({ page }) => {

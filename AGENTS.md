@@ -24,6 +24,13 @@ The website has three jobs, in priority order:
 - **Played on the website, not downloaded.** No app-store apps and no APK files. The games run in the browser and can be installed as a PWA ("Add to Home screen", offline after first load).
 - **Buy once**, no subscription. Payment through Flutterwave; the customer signs in with Supabase Auth and an entitlement unlocks the game on their account.
 
+### How bookings work (owner decision, 2026-12-23)
+
+- **Bookings go to the team on WhatsApp.** The "Plan your party" picker and the booking form on `/events` collect the key details (name, event type, date, guests, age group, city, optional venue and note), then open WhatsApp (`wa.me` click-to-chat) with a ready-made message for the customer to send. No email/phone fields, no Turnstile, no server call: WhatsApp shows the team who sent it.
+- A plain "Chat with us on WhatsApp" button sits on `/events` and in the footer.
+- The number lives in `WHATSAPP_NUMBER` in `src/content/site.ts`: the manager's WhatsApp, one number only (owner decision).
+- `POST /api/bookings` stays in the codebase but is not called. Saving a copy of each booking to the database is optional, later, if the owner wants a record.
+
 ### Game rules the e-versions must implement
 
 - **Truth / Dare / Trivia:** draw a card and do it. Trivia cards are discussion or Bible-knowledge questions. They can have an answer, which stays hidden until revealed.
@@ -138,7 +145,7 @@ Build one slice at a time and get each one polished before starting the next. Th
 2. **Brand primitives:** `KqCard` (notched-corner card), pattern bands, buttons, marquee, section shells.
 3. **Homepage, section by section**, following the blueprint in `design-system.md` §9. Start with 2D. Add the lazy 3D layer once the 2D version is complete.
 4. **Data layer:** Drizzle schema, migrations, seed (products, decks, shipping zones), Supabase Auth.
-5. **Booking flow:** the "Plan your party" picker, booking form, Turnstile, email notifications, admin list.
+5. **Booking flow:** the "Plan your party" picker and booking form, sent to the team on WhatsApp (done). Optional later: also save each booking to the database and list it in admin.
 6. **Shop + Flutterwave checkout:** cart, checkout, callback, webhook, entitlements, order emails.
 7. **Games:** the Kingdom Match demo, then the full game; then Truth or Dare demo, full party mode (Grace and Judgement Day mechanics), and the `/play` library.
 8. **Admin:** orders (mark shipped), bookings, card content editor.
@@ -166,6 +173,7 @@ Build one slice at a time and get each one polished before starting the next. Th
 - Currency: NGN only, or also USD for the diaspora?
 - Full card text for both decks (only samples exist in `docs/brand/`).
 - Booking: service area, pricing or packages, and whether to show prices or "request a quote".
+- Whether bookings should also be saved to the database (today they go only to WhatsApp).
 - Real photos, testimonials and numbers from past events.
 - Domain name and sender email address.
 - How many devices one e-version purchase may be used on.

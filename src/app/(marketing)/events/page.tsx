@@ -10,6 +10,7 @@ import { Faq, type FaqItem } from "@/components/ui/faq";
 import { KqCard } from "@/components/ui/kq-card";
 import { PageHero } from "@/components/ui/page-hero";
 import { Section, Steps } from "@/components/ui/section";
+import { WhatsAppChatLink } from "@/components/ui/whatsapp-chat";
 import { CARD_TYPES } from "@/content/card-types";
 
 export const metadata: Metadata = {
@@ -29,8 +30,11 @@ const EVENTS = [
 ] as const;
 
 const STEPS = [
-  { title: "Send a request", body: "Fill in the form below. It takes two minutes and costs nothing." },
-  { title: "We get in touch", body: "Our team reaches out by phone, WhatsApp or email to hear about your event." },
+  {
+    title: "Send a request",
+    body: "Fill in the form below and send it to us on WhatsApp. It takes two minutes and costs nothing.",
+  },
+  { title: "We get in touch", body: "Our team replies on WhatsApp to hear more about your event." },
   { title: "Plan it together", body: "We agree the games, timing and details that suit your guests." },
   { title: "Party time", body: "We arrive, set up and host the whole programme. You enjoy your party." },
 ] as const;
@@ -38,7 +42,7 @@ const STEPS = [
 const FAQ: readonly FaqItem[] = [
   {
     q: "How much does it cost?",
-    a: "Every event is different. Send a request and we'll come back to you with the options for your party.",
+    a: "Every event is different. Send a request on WhatsApp and we'll come back to you with the options for your party.",
   },
   { q: "Where do you go?", a: "Tell us your city or town in the form and we'll let you know if we can come." },
   {
@@ -127,6 +131,10 @@ export default function EventsPage() {
           <Suspense fallback={<BookingFormFallback />}>
             <BookingForm />
           </Suspense>
+          <p className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 font-semibold text-kq-navy">
+            Just have a question?
+            <WhatsAppChatLink label="Chat with us on WhatsApp" className="bg-kq-navy text-kq-white" />
+          </p>
         </div>
       </Section>
 

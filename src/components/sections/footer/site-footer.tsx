@@ -3,6 +3,7 @@ import Link from "next/link";
 import { InstagramIcon, TikTokIcon, YouTubeIcon } from "@/components/ui/brand-icons";
 import { Sparkle } from "@/components/ui/glyphs";
 import { PatternBand } from "@/components/ui/pattern-band";
+import { WhatsAppChatLink } from "@/components/ui/whatsapp-chat";
 import { Wordmark } from "@/components/ui/wordmark";
 import { FOOTER_COLUMNS, SOCIALS } from "@/content/site";
 import { ScatterWordmark } from "./scatter-wordmark";
@@ -42,6 +43,7 @@ export function SiteFooter() {
                 );
               })}
             </ul>
+            <WhatsAppChatLink className="mt-6 bg-kq-blue text-kq-navy" />
           </div>
           {FOOTER_COLUMNS.map((col) => (
             <nav key={col.title} aria-label={col.title}>
