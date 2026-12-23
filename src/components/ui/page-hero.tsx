@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
+import { BackToList } from "./back-to-list";
 import { Eyebrow } from "./eyebrow";
 import { PatternBand, type PatternVariant } from "./pattern-band";
 
@@ -42,6 +43,7 @@ export function PageHero({
   tone = "blue",
   pattern = "wave",
   titleId = "page-title",
+  back,
 }: {
   eyebrow: string;
   title: ReactNode;
@@ -53,6 +55,8 @@ export function PageHero({
   tone?: keyof typeof TONES;
   pattern?: PatternVariant;
   titleId?: string;
+  /** Link back to the listing page, e.g. { href: "/games", label: "All games" }. */
+  back?: { href: string; label: string };
 }) {
   const t = TONES[tone];
   return (
@@ -68,6 +72,7 @@ export function PageHero({
         )}
       >
         <div>
+          {back ? <BackToList href={back.href} label={back.label} className={cn("mb-4", t.eyebrow)} /> : null}
           <Eyebrow className={t.eyebrow} dot={t.dot}>
             {eyebrow}
           </Eyebrow>

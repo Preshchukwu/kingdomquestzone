@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { SiteFooter } from "@/components/sections/footer/site-footer";
 import { SiteHeader } from "@/components/sections/site-header";
+import { RememberPage } from "./remember-page";
 
 /** Header + <main> + footer shared by every public route group. */
 export function SiteChrome({ children }: { children: ReactNode }) {
@@ -13,6 +14,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
         {children}
       </main>
       <SiteFooter />
+      <RememberPage />
     </>
   );
 }

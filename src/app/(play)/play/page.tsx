@@ -5,12 +5,13 @@ import { LibraryTile } from "@/components/games/library-tile";
 import { ButtonLink } from "@/components/ui/button";
 import { ContentPlaceholder } from "@/components/ui/content-placeholder";
 import { GAMES } from "@/content/games";
+import { GAMES_OPEN_FOR_TESTING } from "@/lib/game-access";
 
 export const metadata: Metadata = { title: "My games", robots: { index: false } };
 
 /**
  * "My games" library (architecture §3: dynamic + auth-guarded once sign-in exists).
- * UI phase: no accounts yet, so every game shows as not owned.
+ * No accounts yet: while GAMES_OPEN_FOR_TESTING is on every game shows a Play button; otherwise none is owned.
  */
 export default function PlayLibraryPage() {
   return (
@@ -31,13 +32,15 @@ export default function PlayLibraryPage() {
         </div>
 
         <ContentPlaceholder dark title="sign-in not connected" className="mt-8">
-          Once accounts work, games you own show a Play button here. For now every game shows as not owned.
+          {GAMES_OPEN_FOR_TESTING
+            ? "Both games are open to everyone for team testing. Once accounts work, only games you own show a Play button."
+            : "Once accounts work, games you own show a Play button here. For now every game shows as not owned."}
         </ContentPlaceholder>
 
         <ul className="mt-10 grid gap-8 md:grid-cols-2">
           {GAMES.map((g, i) => (
             <li key={g.slug}>
-              <LibraryTile game={g} owned={false} index={i} />
+              <LibraryTile game={g} owned={GAMES_OPEN_FOR_TESTING} index={i} />
             </li>
           ))}
         </ul>

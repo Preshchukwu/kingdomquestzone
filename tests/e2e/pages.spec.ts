@@ -32,9 +32,13 @@ for (const [path, heading] of PAGES) {
   });
 }
 
-test("unknown product shows the 404 page", async ({ page }) => {
+test("unknown product shows the not-found page, kept out of search", async ({ page }) => {
+  // With Cache Components the shell may stream first, so the status can be 200 ("soft 404");
+  // Next.js then adds noindex. See node_modules/next/dist/docs/.../loading.md#status-codes.
   const res = await page.goto("/shop/not-a-product");
-  expect(res?.status()).toBe(404);
+  expect([200, 404]).toContain(res?.status());
+  await expect(page.getByRole("heading", { name: "This page wandered off." })).toBeVisible();
+  await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
 });
 
 test("logo goes home and the menu has no Home tab", async ({ page, isMobile }) => {

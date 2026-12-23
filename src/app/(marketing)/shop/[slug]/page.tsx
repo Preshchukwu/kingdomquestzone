@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, Check, Gamepad2, Package, Smartphone } from "lucide-react";
+import { Check, Gamepad2, Package, Smartphone } from "lucide-react";
 
 import { ProductVisual } from "@/components/sections/shop/product-visual";
 import { AddToCart } from "@/components/shop/add-to-cart";
 import { PRODUCT_STAGE, ProductCard } from "@/components/shop/product-card";
+import { BackToList } from "@/components/ui/back-to-list";
 import { ButtonLink } from "@/components/ui/button";
 import { Section } from "@/components/ui/section";
 import { findProduct, KIND_LABEL, SHOP_PRODUCTS } from "@/content/products";
@@ -31,21 +32,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     <>
       <section aria-labelledby="product-title" className="bg-kq-cream">
         <div className="mx-auto max-w-[80rem] px-5 pt-28 pb-16 sm:pt-32 lg:px-10 lg:pb-24">
-          <nav aria-label="Breadcrumb" className="mb-8">
-            <ol className="flex flex-wrap items-center gap-1.5 font-brand text-sm font-semibold text-kq-ink/60">
-              <li>
-                <Link href="/shop" className="hover:text-kq-navy">
-                  Shop
-                </Link>
-              </li>
-              <li aria-hidden>
-                <ChevronRight className="size-4" />
-              </li>
-              <li aria-current="page" className="text-kq-navy">
-                {product.name}
-              </li>
-            </ol>
-          </nav>
+          <BackToList href="/shop" label="All products" className="mb-6 text-kq-navy" />
 
           <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
             <div

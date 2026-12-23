@@ -13,6 +13,7 @@ import { Section, Steps } from "@/components/ui/section";
 import { CARD_TYPES } from "@/content/card-types";
 import { findGame, GAMES } from "@/content/games";
 import { findProduct, type ShopProduct } from "@/content/products";
+import { GAMES_OPEN_FOR_TESTING } from "@/lib/game-access";
 
 export function generateStaticParams() {
   return GAMES.map((g) => ({ slug: g.slug }));
@@ -36,6 +37,7 @@ export default async function GamePage({ params }: Props) {
       <PageHero
         tone={isTod ? "blue" : "navy"}
         pattern={isTod ? "wave" : "zigzag"}
+        back={{ href: "/games", label: "All games" }}
         eyebrow={game.formats.join(" · ")}
         title={game.name}
         intro={
@@ -46,6 +48,11 @@ export default async function GamePage({ params }: Props) {
         }
         aside={<GameVisual slug={game.slug} />}
       >
+        {GAMES_OPEN_FOR_TESTING ? (
+          <ButtonLink href={`/play/${game.slug}`} variant={isTod ? "secondary" : "primary"}>
+            Play the full game
+          </ButtonLink>
+        ) : null}
         <ButtonLink href="#demo" variant={isTod ? "secondary" : "primary"}>
           Play the free demo
         </ButtonLink>
