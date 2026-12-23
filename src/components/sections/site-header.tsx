@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ShoppingBag } from "lucide-react";
+import { ShoppingBag, UserRound } from "lucide-react";
 
 import { ButtonLink } from "@/components/ui/button";
 import { Sparkle } from "@/components/ui/glyphs";
@@ -29,6 +29,13 @@ export function SiteHeader() {
           <Wordmark className="text-base sm:text-lg" />
         </Link>
         <NavLinks className="mr-2 hidden lg:flex" />
+        <Link
+          href="/account"
+          aria-label="Your account"
+          className="hidden size-11 place-items-center rounded-full text-kq-navy transition-colors hover:bg-kq-blue-100 sm:grid"
+        >
+          <UserRound className="size-5" aria-hidden />
+        </Link>
         <Link
           href="/cart"
           aria-label="Your cart"

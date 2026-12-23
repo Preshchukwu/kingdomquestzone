@@ -1,6 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { GAMES_OPEN_FOR_TESTING } from "@/lib/game-access";
+
 /**
  * Next 16 `proxy` (formerly middleware). Refreshes the Supabase session cookie and does a
  * fast, optimistic redirect for signed-out users. This is NOT the authorization boundary:
@@ -31,10 +33,12 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const { pathname } = request.nextUrl;
-  const needsUser = pathname.startsWith("/account") || pathname.startsWith("/admin") || /^\/play\/.+/.test(pathname);
+  // Full games need an account only once the team-testing switch is off (lib/game-access.ts).
+  const lockedGame = !GAMES_OPEN_FOR_TESTING && /^\/play\/.+/.test(pathname);
+  const needsUser = pathname.startsWith("/account") || pathname.startsWith("/admin") || lockedGame;
   if (!user && needsUser) {
     const login = request.nextUrl.clone();
-    login.pathname = "/login";
+    login.pathname = "/sign-in";
     login.search = `?next=${encodeURIComponent(pathname)}`;
     return NextResponse.redirect(login);
   }
@@ -46,7 +50,7 @@ export const config = {
     "/account/:path*",
     "/admin/:path*",
     "/play/:path*",
-    "/login",
+    "/sign-in",
     "/auth/:path*",
     "/checkout/:path*",
     "/api/checkout/:path*",

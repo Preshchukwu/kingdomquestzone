@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { SignInForm } from "@/components/forms/sign-in-form";
+import { SignInForm, SignInFormFallback } from "@/components/forms/sign-in-form";
 import { KqCard } from "@/components/ui/kq-card";
 
 export const metadata: Metadata = { title: "Sign in", robots: { index: false } };
@@ -19,7 +20,9 @@ export default function SignInPage() {
         <p className="mt-3 mb-8 text-center text-lead font-medium text-kq-navy/80">
           Sign in to play your games and see your orders.
         </p>
-        <SignInForm />
+        <Suspense fallback={<SignInFormFallback />}>
+          <SignInForm />
+        </Suspense>
         <p className="mt-6 text-center text-small font-medium text-kq-navy/75">
           New here? Signing in creates your account automatically.
         </p>

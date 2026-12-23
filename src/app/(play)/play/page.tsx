@@ -1,17 +1,20 @@
 import type { Metadata } from "next";
-import { Smartphone } from "lucide-react";
+import { Smartphone, UserRound } from "lucide-react";
+import { Suspense } from "react";
 
 import { LibraryTile } from "@/components/games/library-tile";
 import { ButtonLink } from "@/components/ui/button";
 import { ContentPlaceholder } from "@/components/ui/content-placeholder";
 import { GAMES } from "@/content/games";
 import { GAMES_OPEN_FOR_TESTING } from "@/lib/game-access";
+import { getSession } from "@/server/auth/session";
+import { ownedGames } from "@/server/services/account";
 
 export const metadata: Metadata = { title: "My games", robots: { index: false } };
 
 /**
- * "My games" library (architecture §3: dynamic + auth-guarded once sign-in exists).
- * No accounts yet: while GAMES_OPEN_FOR_TESTING is on every game shows a Play button; otherwise none is owned.
+ * "My games" library. Signed in: games you own show Play (read from entitlements). While
+ * GAMES_OPEN_FOR_TESTING is on, every game shows Play for everyone. Session-dependent parts stream under Suspense.
  */
 export default function PlayLibraryPage() {
   return (
@@ -26,24 +29,21 @@ export default function PlayLibraryPage() {
               Everything you&apos;ve bought, ready to play on this device.
             </p>
           </div>
-          <ButtonLink href="/sign-in?next=/play" variant="primary">
-            Sign in
-          </ButtonLink>
+          <Suspense fallback={<div className="h-12 w-32" aria-hidden />}>
+            <AccountButton />
+          </Suspense>
         </div>
 
-        <ContentPlaceholder dark title="sign-in not connected" className="mt-8">
-          {GAMES_OPEN_FOR_TESTING
-            ? "Both games are open to everyone for team testing. Once accounts work, only games you own show a Play button."
-            : "Once accounts work, games you own show a Play button here. For now every game shows as not owned."}
-        </ContentPlaceholder>
+        {GAMES_OPEN_FOR_TESTING ? (
+          <ContentPlaceholder dark title="games open for testing" className="mt-8">
+            Both games show Play for everyone while the team tests. Turn this off in src/lib/game-access.ts before
+            launch; then only games a person owns show Play.
+          </ContentPlaceholder>
+        ) : null}
 
-        <ul className="mt-10 grid gap-8 md:grid-cols-2">
-          {GAMES.map((g, i) => (
-            <li key={g.slug}>
-              <LibraryTile game={g} owned={GAMES_OPEN_FOR_TESTING} index={i} />
-            </li>
-          ))}
-        </ul>
+        <Suspense fallback={<GameTiles owned={new Set()} />}>
+          <OwnedGameTiles />
+        </Suspense>
 
         <aside className="mt-12 flex gap-4 rounded-panel bg-kq-navy p-6 sm:p-8">
           <Smartphone className="size-8 shrink-0 text-kq-sun" aria-hidden />
@@ -57,5 +57,36 @@ export default function PlayLibraryPage() {
         </aside>
       </div>
     </section>
+  );
+}
+
+function GameTiles({ owned }: { owned: ReadonlySet<string> }) {
+  return (
+    <ul className="mt-10 grid gap-8 md:grid-cols-2">
+      {GAMES.map((g, i) => (
+        <li key={g.slug}>
+          <LibraryTile game={g} owned={GAMES_OPEN_FOR_TESTING || owned.has(g.slug)} index={i} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+async function OwnedGameTiles() {
+  const session = await getSession();
+  const owned = session ? new Set<string>(await ownedGames(session.user.id)) : new Set<string>();
+  return <GameTiles owned={owned} />;
+}
+
+async function AccountButton() {
+  const session = await getSession();
+  return session ? (
+    <ButtonLink href="/account" variant="primary" icon={<UserRound className="size-5" />}>
+      My account
+    </ButtonLink>
+  ) : (
+    <ButtonLink href="/sign-in?next=/play" variant="primary">
+      Sign in
+    </ButtonLink>
   );
 }

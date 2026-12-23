@@ -17,7 +17,6 @@ const PAGES = [
   ["/cart", /Your cart/],
   ["/checkout", /Checkout/],
   ["/sign-in", /Welcome back/],
-  ["/account", /Your account/],
   ["/play", /My games/],
 ] as const;
 
