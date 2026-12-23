@@ -22,6 +22,9 @@ src/
       page.tsx                    # homepage (the cinematic one)
       events/page.tsx             # booking: "Plan your party" + form
       about/page.tsx
+      games/page.tsx              # both games overview
+      games/[slug]/page.tsx       # rules + free demo (sample cards only) + buy
+      how-to-order/page.tsx
       shop/page.tsx
       shop/[slug]/page.tsx
     (store)/
@@ -32,7 +35,6 @@ src/
       play/page.tsx               # library of owned games (auth)
       play/truth-or-dare/page.tsx
       play/kingdom-match/page.tsx
-      demo/[game]/page.tsx        # free demos (sample cards only)
     (account)/
       sign-in/page.tsx
       account/page.tsx            # orders, owned games
@@ -83,14 +85,14 @@ Rules:
 
 ## 3. Rendering strategy
 
-| Page                                    | Strategy                                                                                                                                                                              |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Home, about, events, shop list, product | Static shell (Cache Components). DB reads such as product prices go in a `"use cache"` function with `cacheLife("hours")` + `cacheTag("products")`; admin edits call `revalidateTag`. |
-| Cart, checkout                          | Client cart (Zustand, persisted). Checkout page is dynamic.                                                                                                                           |
-| Checkout callback                       | Dynamic server component. Verifies with Flutterwave before rendering.                                                                                                                 |
-| Play library and full games             | Dynamic, auth-guarded. Decks fetched from the API only after an entitlement check.                                                                                                    |
-| Demos                                   | Static. They use **sample cards only**, bundled into the page.                                                                                                                        |
-| Admin                                   | Dynamic, admin-guarded, `noindex`.                                                                                                                                                    |
+| Page                                      | Strategy                                                                                                                                                                              |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home, about, events, shop list, product   | Static shell (Cache Components). DB reads such as product prices go in a `"use cache"` function with `cacheLife("hours")` + `cacheTag("products")`; admin edits call `revalidateTag`. |
+| Cart, checkout                            | Client cart (Zustand, persisted). Checkout page is dynamic.                                                                                                                           |
+| Checkout callback                         | Dynamic server component. Verifies with Flutterwave before rendering.                                                                                                                 |
+| Play library and full games               | Dynamic, auth-guarded. Decks fetched from the API only after an entitlement check.                                                                                                    |
+| Demos (on /games/[slug] and the homepage) | Static. They use **sample cards only**, bundled into the page.                                                                                                                        |
+| Admin                                     | Dynamic, admin-guarded, `noindex`.                                                                                                                                                    |
 
 Server Components are the default. Add `"use client"` only to the smallest leaf that needs it.
 

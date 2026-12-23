@@ -17,7 +17,12 @@ The website has three jobs, in priority order:
    - **Truth or Dare: Spirit Quest, physical deck.** 40 cards: 15 Truth, 15 Dare, 8 Trivia, 1 Grace, 1 Judgement Day. It ships in a tuck box. The box verse is Proverbs 17:22.
    - **Truth or Dare: Spirit Quest, e-version.** A digital party mode, played pass-the-phone or on a TV screen.
    - **Kingdom Match, e-version only.** A memory-matching flip game. Players find pairs of word or verse cards (Jesus, Faith, Grace, Favour, Breakthrough, Jeremiah 29:11, Matthew 5:14…) with African-pattern borders.
-3. **Delight people into playing.** A free, playable demo of each game sits on the site.
+3. **Delight people into playing.** A free, playable demo of each game sits on the site. The homepage Kingdom Match demo is **one free game per browser**, then it points to the full game.
+
+### How the e-versions are sold (owner decision, 2026-12-23)
+
+- **Played on the website, not downloaded.** No app-store apps and no APK files. The games run in the browser and can be installed as a PWA ("Add to Home screen", offline after first load).
+- **Buy once**, no subscription. Payment through Flutterwave; the customer signs in with Supabase Auth and an entitlement unlocks the game on their account.
 
 ### Game rules the e-versions must implement
 
@@ -163,6 +168,8 @@ Build one slice at a time and get each one polished before starting the next. Th
 - Booking: service area, pricing or packages, and whether to show prices or "request a quote".
 - Real photos, testimonials and numbers from past events.
 - Domain name and sender email address.
+- How many devices one e-version purchase may be used on.
+- Whether the physical deck includes an unlock code for the e-version (owner is discussing it with the team; remind them before building checkout).
 
 <!-- BEGIN:nextjs-agent-rules -->
 

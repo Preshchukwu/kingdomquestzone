@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useStore } from "zustand";
 
 import { burstConfetti } from "@/components/motion/confetti";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import { MatchCardBack, MatchCardFace } from "@/components/ui/match-card";
 import { MATCH_SAMPLE_PAIRS } from "@/content/kingdom-match-sample";
 import { elapsedMs, formatClock, isFaceUp, isPendingMiss, isWon } from "@/games/kingdom-match/engine";
@@ -15,6 +15,24 @@ import { cn } from "@/lib/cn";
 const COLS = 4;
 const PAIRS = new Map(MATCH_SAMPLE_PAIRS.map((p) => [p.id, p]));
 const MISS_DELAY_MS = 900;
+/** One free game per browser: set when the demo is won (owner decision: play once, then buy). */
+const DEMO_DONE_KEY = "kq:match-demo-done:v1";
+
+function demoDone(): boolean {
+  try {
+    return window.localStorage.getItem(DEMO_DONE_KEY) === "1";
+  } catch {
+    return false; // storage blocked (private mode): just let them play
+  }
+}
+
+function markDemoDone() {
+  try {
+    window.localStorage.setItem(DEMO_DONE_KEY, "1");
+  } catch {
+    // storage blocked: nothing to remember
+  }
+}
 
 function HudTile({ label, value }: { label: string; value: string }) {
   return (
@@ -34,11 +52,21 @@ export function MatchDemo() {
   const [focusIdx, setFocusIdx] = useState(0);
   const [now, setNow] = useState(0);
   const [announce, setAnnounce] = useState("");
+  // Already played on this device: show the finished board and the buy prompt instead of a new game.
+  const [locked, setLocked] = useState(false);
   const won = isWon(s);
   const pendingMiss = isPendingMiss(s);
 
   // Shuffle on mount (never during render: Math.random would break prerendering and hydration).
-  useEffect(() => store.getState().reset(), [store]);
+  // Reading storage here too keeps server and first client render identical.
+  useEffect(() => {
+    store.getState().reset();
+    if (demoDone()) {
+      store.setState({ matched: MATCH_SAMPLE_PAIRS.map((p) => p.id) });
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-off read of browser storage on mount
+      setLocked(true);
+    }
+  }, [store]);
 
   // A miss stays visible briefly, then flips back.
   useEffect(() => {
@@ -56,11 +84,13 @@ export function MatchDemo() {
 
   // Announce the result of a flip (and celebrate a win) from the event handler, not an effect.
   const handleFlip = (i: number) => {
+    if (locked) return;
     const before = store.getState();
     before.flip(i);
     const after = store.getState();
     if (after === before) return;
     if (isWon(after)) {
+      markDemoDone();
       setAnnounce(`You found all ${MATCH_SAMPLE_PAIRS.length} pairs in ${after.moves} moves.`);
       if (boardRef.current) burstConfetti(boardRef.current);
     } else if (after.matched.length > before.matched.length && after.lastMatch) {
@@ -153,26 +183,32 @@ export function MatchDemo() {
       </div>
 
       <aside className="rounded-panel bg-kq-navy p-6 sm:p-8" aria-label="Verse revealed">
-        {won ? (
+        {locked ? (
+          <div>
+            <p className="font-brand text-eyebrow font-semibold text-kq-sun uppercase">Free game played</p>
+            <p className="mt-2 font-brand text-h3 font-bold text-kq-white">You&apos;ve had your free round!</p>
+            <p className="mt-3 text-body font-medium text-kq-cream/80">
+              Ready for more? The full Kingdom Match has more verses, bigger boards and multiplayer scoring.
+            </p>
+            <div className="mt-6">
+              <ButtonLink href="/shop/kingdom-match-digital" variant="buy">
+                Get the full game
+              </ButtonLink>
+            </div>
+          </div>
+        ) : won ? (
           <div>
             <p className="font-brand text-eyebrow font-semibold text-kq-sun uppercase">Well done!</p>
             <p className="mt-2 font-brand text-h3 font-bold text-kq-white">
               All {MATCH_SAMPLE_PAIRS.length} pairs in {s.moves} moves · {elapsed}
             </p>
             <p className="mt-3 text-body font-medium text-kq-cream/80">
-              The full Kingdom Match has more verses, bigger boards and multiplayer scoring.
+              That was your free round. The full Kingdom Match has more verses, bigger boards and multiplayer scoring.
             </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <ButtonLink href="#shop" variant="buy">
+            <div className="mt-6">
+              <ButtonLink href="/shop/kingdom-match-digital" variant="buy">
                 Get the full game
               </ButtonLink>
-              <Button
-                variant="ghost"
-                className="border-kq-sky text-kq-sky hover:bg-kq-sky hover:text-kq-navy"
-                onClick={restart}
-              >
-                Play again
-              </Button>
             </div>
           </div>
         ) : lastPair ? (
@@ -192,7 +228,7 @@ export function MatchDemo() {
             </p>
           </div>
         )}
-        {!won && (
+        {!won && !locked && (
           <button
             type="button"
             onClick={restart}

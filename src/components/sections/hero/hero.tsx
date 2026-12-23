@@ -63,7 +63,7 @@ export function Hero() {
                 </ButtonLink>
               </Magnetic>
               <Magnetic>
-                <ButtonLink href="/demo/kingdom-match" size="lg" variant="ghost">
+                <ButtonLink href="/games/kingdom-match#demo" size="lg" variant="ghost">
                   <Gamepad2 className="size-5" aria-hidden />
                   Play a free game
                 </ButtonLink>

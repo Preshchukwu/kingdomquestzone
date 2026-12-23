@@ -23,7 +23,7 @@ export function PartyPlanner() {
   const sliderId = useId();
   const fill = ((guests - GUESTS.min) / (GUESTS.max - GUESTS.min)) * 100;
   const minutes = suggestedMinutes(guests);
-  const href = `/events?guests=${guests}&ageGroup=${age}`;
+  const href = `/events?guests=${guests}&ageGroup=${age}#request`;
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_1.1fr] lg:gap-12">

@@ -307,3 +307,31 @@ html.lite .kq-sway {
     translate: 0;
   }
 }
+
+/* Mobile menu (native <dialog>): slide down + staggered links; page behind does not scroll. */
+html:has(dialog.kq-menu[open]) {
+  overflow: hidden;
+}
+dialog.kq-menu[open] {
+  animation: kq-menu-in 0.35s var(--ease-enter) both;
+}
+dialog.kq-menu[open] .kq-menu-item {
+  animation: kq-rise 0.45s var(--ease-enter) both;
+}
+@keyframes kq-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-2rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.kq-menu[open],
+  dialog.kq-menu[open] .kq-menu-item {
+    animation: none;
+  }
+}
+
+/* Native <select> chevron (navy). */
+.kq-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2304314a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}

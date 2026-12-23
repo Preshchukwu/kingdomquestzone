@@ -125,7 +125,7 @@ test.describe("homepage sections", () => {
     await expect(async () => {
       await slider.fill("60");
       await plan.locator("label").filter({ hasText: "Couples" }).click();
-      await expect(cta).toHaveAttribute("href", "/events?guests=60&ageGroup=couples", { timeout: 1_000 });
+      await expect(cta).toHaveAttribute("href", "/events?guests=60&ageGroup=couples#request", { timeout: 1_000 });
     }).toPass();
     await expect(plan.locator("output")).toHaveText("60");
   });
@@ -153,4 +153,13 @@ test.describe("homepage sections", () => {
     await expect(page.getByRole("contentinfo")).toBeVisible();
     await context.close();
   });
+});
+
+test("Kingdom Match demo is one free game: a returning player is pointed to the full game", async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem("kq:match-demo-done:v1", "1"));
+  await gotoHydrated(page, "/#play");
+  const play = page.locator("#play");
+  await expect(play.getByText("You've had your free round!")).toBeVisible();
+  await expect(play.getByRole("link", { name: "Get the full game" })).toBeVisible();
+  await expect(play.getByRole("button", { name: /Shuffle & restart/ })).toHaveCount(0);
 });
