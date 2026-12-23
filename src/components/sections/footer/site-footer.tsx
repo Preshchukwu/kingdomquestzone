@@ -3,30 +3,11 @@ import Link from "next/link";
 import { InstagramIcon, TikTokIcon, YouTubeIcon } from "@/components/ui/brand-icons";
 import { Sparkle } from "@/components/ui/glyphs";
 import { PatternBand } from "@/components/ui/pattern-band";
-import { NAV, SOCIALS } from "@/content/site";
+import { Wordmark } from "@/components/ui/wordmark";
+import { FOOTER_COLUMNS, SOCIALS } from "@/content/site";
 import { ScatterWordmark } from "./scatter-wordmark";
 
 const ICONS = { instagram: InstagramIcon, tiktok: TikTokIcon, youtube: YouTubeIcon } as const;
-
-const COLUMNS = [
-  { title: "Explore", links: NAV },
-  {
-    title: "Bookings",
-    links: [
-      { href: "/events", label: "Book an event" },
-      { href: "/#plan", label: "Plan your party" },
-      { href: "/#book", label: "Why Kingdom Quest" },
-    ],
-  },
-  {
-    title: "Games",
-    links: [
-      { href: "/#cards", label: "Truth or Dare: Spirit Quest" },
-      { href: "/#play", label: "Kingdom Match" },
-      { href: "/#shop", label: "Shop the deck" },
-    ],
-  },
-] as const;
 
 /** Homepage §10 footer (design-system §9.10). */
 export function SiteFooter() {
@@ -38,8 +19,7 @@ export function SiteFooter() {
           <div>
             <p className="flex items-center gap-2 font-brand text-2xl font-bold">
               <Sparkle className="size-5 text-kq-coral" />
-              Kingdom<span className="text-kq-teal">Quest</span>
-              <span className="text-kq-blue">Zone</span>
+              <Wordmark />
             </p>
             <p className="mt-4 max-w-xs text-body font-medium text-kq-cream/70">
               Clean, God-honouring party games, live at your event or at home.
@@ -63,7 +43,7 @@ export function SiteFooter() {
               })}
             </ul>
           </div>
-          {COLUMNS.map((col) => (
+          {FOOTER_COLUMNS.map((col) => (
             <nav key={col.title} aria-label={col.title}>
               <p className="font-brand text-eyebrow font-semibold text-kq-sky uppercase">{col.title}</p>
               <ul className="mt-4 space-y-2.5">
